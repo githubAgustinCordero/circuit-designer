@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Circuit Designer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+        }
+        .container {
+            display: flex;
+            height: 100vh;
+            flex-direction: column;
+        }
+        .toolbar {
+            background-color: #333;
+            color: white;
+            padding: 10px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .main-content {
+            display: flex;
+            flex: 1;
+        }
+        #sidebar {
+            width: 220px;
+            background-color: #eee;
+            padding: 15px;
+            border-right: 1px solid #ccc;
+        }
+        #canvasContainer {
+            flex-grow: 1;
+            position: relative;
+            background-color: #fafafa;
+        }
+        #circuitCanvas {
+            background-color: #fff;
+            cursor: default;
+            border: 1px solid #ddd;
+            display: block;
+        }
+        .component {
+            width: 100%;
+            height: 40px;
+            border: 2px solid #007acc;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            cursor: grab;
+            text-align: center;
+            line-height: 36px;
+            background: linear-gradient(145deg, #f0f8ff, #e6f3ff);
+            font-weight: bold;
+            color: #007acc;
+            transition: all 0.2s;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .component::before {
+            content: '';
+            width: 16px;
+            height: 16px;
+            display: inline-block;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+        
+        .component[data-component="resistor"]::before {
+            background: linear-gradient(45deg, #8B4513 25%, transparent 25%), 
+                        linear-gradient(-45deg, #8B4513 25%, transparent 25%);
+            background-size: 4px 4px;
+        }
+        
+        .component[data-component="capacitor"]::before {
+            border-left: 3px solid #4169E1;
+            border-right: 3px solid #4169E1;
+            width: 8px;
+        }
+        
+        .component[data-component="inductor"]::before {
+            border: 2px solid #228B22;
+            border-radius: 50% 50% 0 0;
+            width: 12px;
+            height: 8px;
+        }
+        
+        .component[data-component="diode"]::before {
+            width: 0;
+            height: 0;
+            border-left: 8px solid #FF4500;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+        }
+        
+        .component[data-component="led"]::before {
+            background: radial-gradient(circle, #FFD700 30%, transparent 30%);
+            border: 2px solid #FFD700;
+            border-radius: 50%;
+        }
+        
+        .component[data-component="vsource"]::before {
+            border: 2px solid #DC143C;
+            border-radius: 50%;
+            background: linear-gradient(90deg, #DC143C 50%, transparent 50%);
+        }
+        
+        .component[data-component="ground"]::before {
+            border-bottom: 3px solid #2F4F4F;
+            border-left: 2px solid transparent;
+            border-right: 2px solid transparent;
+            width: 12px;
+        }
+        
+        .component[data-component="switch"]::before {
+            background: linear-gradient(90deg, #8A2BE2 40%, transparent 40%, transparent 60%, #8A2BE2 60%);
+            border-radius: 2px;
+        }
+        .component:hover {
+            background: linear-gradient(145deg, #e6f3ff, #cce7ff);
+            transform: scale(1.02);
+        }
+        .component:active {
+            transform: scale(0.98);
+        }
+        .mode-btn {
+            padding: 8px 16px;
+            background-color: #555;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .mode-btn:hover {
+            background-color: #666;
+        }
+        .mode-btn.active {
+            background-color: #007acc;
+        }
+        #status {
+            margin-left: auto;
+            font-size: 14px;
+            padding: 5px 10px;
+            background-color: rgba(255,255,255,0.1);
+            border-radius: 3px;
+        }
+        .grid-bg {
+            background-image: 
+                linear-gradient(rgba(0,0,0,.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,0,0,.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        h3 {
+            margin-top: 0;
+            color: #333;
+            border-bottom: 2px solid #007acc;
+            padding-bottom: 8px;
+        }
+        .instructions {
+            background-color: #f9f9f9;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            color: #666;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="toolbar">
+            <button id="selectMode" class="mode-btn active">Select/Move</button>
+            <button id="connectMode" class="mode-btn">Connect</button>
+            <button id="deleteMode" class="mode-btn">Delete</button>
+            <button id="clearAll" class="mode-btn" style="background-color: #d32f2f;">Clear All</button>
+            <div id="status">Select Mode - Click and drag components</div>
+        </div>
+        <div class="main-content">
+            <div id="sidebar">
+                <h3>Components</h3>
+                <div class="component" draggable="true" data-component="resistor">Resistor</div>
+                <div class="component" draggable="true" data-component="capacitor">Capacitor</div>
+                <div class="component" draggable="true" data-component="inductor">Inductor</div>
+                <div class="component" draggable="true" data-component="diode">Diode</div>
+                <div class="component" draggable="true" data-component="led">LED</div>
+                <div class="component" draggable="true" data-component="vsource">V-Source</div>
+                <div class="component" draggable="true" data-component="ground">Ground</div>
+                <div class="component" draggable="true" data-component="switch">Switch</div>
+                
+                <div class="instructions">
+                    <strong>Instructions:</strong><br>
+                    - Drag components to canvas<br>
+                    - Select mode: Move components<br>
+                    - Connect mode: Click two components to wire<br>
+                    - Delete mode: Click to remove<br>
+                    - Right-click: Component properties
+                </div>
+            </div>
+            <div id="canvasContainer">
+                <canvas id="circuitCanvas" width="1000" height="700" class="grid-bg"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
